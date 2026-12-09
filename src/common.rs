@@ -2515,7 +2515,18 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// GCS: nome próprio do cliente de suporte do GCS Agent. Muda o serviço do Windows, a pasta de
+/// instalação, o executável, a configuração e o canal IPC, para conviver com um RustDesk oficial
+/// instalado na mesma máquina.
+pub const GCS_APP_NAME: &str = "GCS-Suporte";
+
 pub fn load_custom_client() {
+    *config::APP_NAME.write().unwrap() = GCS_APP_NAME.to_owned();
+    // GCS: sem ícone na bandeja (a janela de aviso de sessão ativa continua aparecendo ao usuário).
+    config::BUILTIN_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_HIDE_TRAY.to_owned(), "Y".to_owned());
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());

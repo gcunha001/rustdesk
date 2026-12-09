@@ -1393,6 +1393,11 @@ pub fn get_install_options() -> String {
 }
 
 pub fn get_silent_install_options(printer_override: Option<bool>) -> &'static str {
+    // GCS: a instalação silenciosa (feita pelo GCS Agent) não cria atalhos nem impressora virtual.
+    let _ = printer_override;
+    if true {
+        return "";
+    }
     if !is_win_10_or_greater() {
         return "desktopicon startmenu";
     }
