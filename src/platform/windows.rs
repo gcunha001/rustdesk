@@ -1784,7 +1784,8 @@ if exist \"{tmp_path}\\{app_name} Tray.lnk\" del /f /q \"{tmp_path}\\{app_name} 
         Config::set_option("api-server".into(), lic.api);
     }
 
-    let tray_shortcuts = if config::is_outgoing_only() {
+    // GCS: sem bandeja, então também sem o atalho "Tray" na inicialização do Windows.
+    let tray_shortcuts = if config::is_outgoing_only() || crate::is_custom_client() {
         "".to_owned()
     } else {
         format!("
@@ -1853,7 +1854,9 @@ copy /Y \"{tmp_path}\\Uninstall {app_name}.lnk\" \"{path}\\\"
         build_date = crate::BUILD_DATE,
         sleep = if debug { "timeout 300" } else { "" },
         dels = if debug { "" } else { &dels },
-        copy_exe = copy_exe_cmd(&src_exe, &exe, &path)?,
+        // GCS: a pasta é copiada como está (rustdesk.exe); o serviço e os atalhos usam {app_name}.exe.
+        // O update_me já renomeia; sem isto o serviço apontava para um exe inexistente e a instalação travava.
+        copy_exe = format!("{}\n{}", copy_exe_cmd(&src_exe, &exe, &path)?, rename_exe_cmd(&src_exe, &path)?),
         import_config = get_import_config(&exe),
     );
     run_cmds(
@@ -4162,7 +4165,7 @@ fn run_after_run_cmds(silent: bool) {
             .creation_flags(winapi::um::winbase::CREATE_NO_WINDOW)
             .spawn());
     }
-    if Config::get_option("stop-service") != "Y" {
+    if Config::get_option("stop-service") != "Y" && !crate::is_custom_client() {
         allow_err!(std::process::Command::new(&exe).arg("--tray").spawn());
     }
     std::thread::sleep(std::time::Duration::from_millis(300));
